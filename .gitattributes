@@ -1,0 +1,7 @@
+# 玉简正文必须 LF —— 两端都按**原始字节**比对,行尾一变就炸:
+#   · report-system 的 tests/test_skill_doc.py 断言「下发字节 == 仓库镜像字节」
+#   · CLI 的 `report skill check` 用原始字节判 in_sync
+# Windows 上 core.autocrlf=true 会把检出转成 CRLF,于是本机副本
+#   ① 与线上哈希对不上,② skill_cli._version() 读不出 version(报「本机 vNone」)。
+# 这里钉死,从源头杜绝。
+* text=auto eol=lf

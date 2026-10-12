@@ -1,0 +1,24 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  skill-doc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 校验 SKILL.md(存根闸门 / frontmatter / 行尾 / 板块完整性)
+        run: python3 .github/validate_skill.py
+
+      - name: 行尾必须是 LF(两端按原始字节比对,CRLF 会让镜像哈希对不上)
+        run: |
+          if grep -qU $'\r' SKILL.md; then
+            echo "::error file=SKILL.md::含 CR 字符(CRLF)。请用 LF 提交。"
+            exit 1
+          fi
+          echo "行尾 LF ✓"
