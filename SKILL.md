@@ -1,7 +1,7 @@
 ---
 name: report-cli
 description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
-version: 4.6.0
+version: 4.7.0
 ---
 
 <!-- 唯一真源 = 本仓库(github.com/ezxj516/yujian,私有)。本文件同一份正文走两条路下发:
@@ -136,7 +136,7 @@ report --json --dry-run audit review recheck 7 --result approve
 精确子命令/参数以 `report <group> --help` 为准;下列只给路由与非显然规则。
 
 ### 地质项目与月报
-- 顶层只读/月报:`projects`、`project <pid>`、`summary`、`arrears`(欠账)、`monthly`、`submit`。
+- 顶层只读/月报:`projects`、`project <pid>`、`summary`、`arrears`(欠账)、`monthly`、`submit`、`filing`(月报审核:确认/驳回/撤回确认)。
 - **提交月报的完整链(HTTP;CLI 侧就是 `report submit`)**:① `GET /geo/projects/<pid>?workload=1` 取各行 id;
   ② `POST /geo/projects/<pid>/monthly`,body
   `{year, month, confirm_filing_notice: true, narrative:{新成果,进展,存在问题,下一步}, workload:{"<行id>": 本月完成量}}`
@@ -145,7 +145,20 @@ report --json --dry-run audit review recheck 7 --result approve
   ③ 主任确认与总工办终审**是同一个端点** `POST .../monthly/confirm`,服务端按当前状态自动分流
   (`SUBMITTED`→主任确认、`DEPT_CONFIRMED`→总工办终审),越权/越级由服务层拒;
   ④ 驳回 `POST .../monthly/reject {year,month,reason}`(reason 必填)、锁月 `POST .../monthly/lock`;
-  总工办批量终审 `POST /monthly/confirm-batch {year,month,pids:[…]}`。
+  总工办批量终审 `POST /monthly/confirm-batch {year,month,pids:[…]}`;
+  ⑤ **撤回确认** `POST .../monthly/withdraw-confirm {year,month,reason}`(reason 必填;2026-10-14 起
+  才开出 JSON 端点,此前只有网页能做),同样按状态分流 —— 各回到各自的确认前。
+- **月报两级确认状态机(2026-09-21 起,所有项目每月都走)**:
+  `SUBMITTED`(待主任确认) → `DEPT_CONFIRMED`(待总工办确认) → `APPROVED`(已确认);
+  任一级 `reject` → `REJECTED`(退回填报人);改后重提回到 `SUBMITTED`,**两级都要重新确认**。
+  不可越级(未过主任就终审 → 409);撤回与驳回**都必填原因**,都写审计链并给填报人发站内信。
+- **CLI(0.26.0+)**:`report filing confirm <pid> --year Y --month M`、
+  `report filing reject <pid> --year --month --reason "…"`、
+  `report filing withdraw <pid> --year --month --reason "…"`、
+  `report filing batch-confirm --year --month --pids 1,2,3`。写操作支持全局 `--dry-run`。
+- ⚠️ **已终审(`APPROVED`)的月报不能一步驳回** —— `reject` 只认 `SUBMITTED` / `DEPT_CONFIRMED` 两档,
+  对 `APPROVED` 直接 409。要把已终审的退回去必须**两步**:先 `withdraw`(回到待总工办确认),再 `reject`。
+  谁能撤由服务层判:主任只撤得动本部门的 `DEPT_CONFIRMED`,`APPROVED` 只有总工办撤得动。
 - **哪些项目该报月报**(服务端 `project_eligible` 口径,原文没写、实测最易错):`终止` 不报;
   `已完成` 只在**完成时间落在报告期内**时才算应报(完成时间缺失仍算应报);其余状态都算。
   另外**开始时间**(实际开始→约定开始→合同签订→入库,依次兜底)晚于当月月末的,当月不报;**开始当月要报**。
@@ -322,7 +335,7 @@ CLI 不可用时直接打 HTTP API,约定与 CLI 同源:
 
 | 用途 | 端点 |
 |---|---|
-| **地质项目与月报** | `GET /geo/projects`(`?per_page=0` 全量、`?kw=` 按名称/编号/负责人筛)、`GET /geo/projects/<pid>`(`?workload=1` 带工作量行)、`GET /geo/projects/<pid>/monthly?year=&month=`、`GET .../monthly/meta`、`GET /geo/schema`、`GET /filing/summary`、`GET /filing/arrears`、`GET /filing/schema`;写:`POST /geo/projects/<pid>/monthly`、`POST .../monthly/confirm`、`POST .../monthly/reject`、`POST .../monthly/lock`、`POST /monthly/confirm-batch`(admin)、`DELETE /geo/projects/<pid>/monthly/<year>/<month>`(清除该月月报,即 CLI `geo clear-month`) |
+| **地质项目与月报** | `GET /geo/projects`(`?per_page=0` 全量、`?kw=` 按名称/编号/负责人筛)、`GET /geo/projects/<pid>`(`?workload=1` 带工作量行)、`GET /geo/projects/<pid>/monthly?year=&month=`、`GET .../monthly/meta`、`GET /geo/schema`、`GET /filing/summary`、`GET /filing/arrears`、`GET /filing/schema`;写:`POST /geo/projects/<pid>/monthly`、`POST .../monthly/confirm`、`POST .../monthly/reject`(reason 必填)、`POST .../monthly/withdraw-confirm`(撤回确认,reason 必填)、`POST .../monthly/lock`、`POST /monthly/confirm-batch`(admin)、`DELETE /geo/projects/<pid>/monthly/<year>/<month>`(清除该月月报,即 CLI `geo clear-month`) |
 | **玉简自身** | `GET /skill/download`(拉最新技能文件,§0 用) |
 | 身份/规范 | `GET /me`(含 `dept_name`)、`GET /departments`(可选分院)、`GET /departments/all`(admin)、`GET /audit/schema`、`GET /research/outcomes/schema` |
 | 内审项目 | `GET/POST /audit/projects`、`GET /audit/projects/<id>`、`POST .../submit` |
