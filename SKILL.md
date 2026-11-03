@@ -313,8 +313,16 @@ report --json --dry-run audit review recheck 7 --result approve
   被引用拒删)。**没有"按 id 查单个部门"的 GET** —— 想知道某个 id 是什么部门,看
   `GET /api/v1/me` 的 `dept_name`(自己那条),或在 `/departments/all` 里找。
   (别猜 `/api/v1/depts`,那个端点不存在。)
-- users:`list/show/create/edit/reset-password/enable/disable/delete`。
+- users:`list/show/create/edit/reset-password/enable/disable/delete` + `password`(改**自己**的口令)。
 - depts:`list/create/edit/delete`。
+- ⚠️ **改别人的口令要二次确认(2026-11-03 收紧)**:「重置他人口令」和「编辑账号时直接设新口令」
+  两条路,服务端都要求同时给**操作人自己的当前口令** `confirm_password`
+  (网页是表单里的「你的当前密码」;CLI 是 `--confirm-password`,不给就交互式问、不回显)。
+  不给或给错 → **403**,目标口令**不变**。改**自己**的口令不用给(那是 `users password` 或
+  网页「个人设置 → 修改密码」)。**这条闸在服务层**,网页/API/CLI 同一把 —— 别指望绕开。
+- `report users password --old <旧口令> --new <新口令>` = **本人**改自己的口令
+  (API 侧此前**没有**这个入口,只有网页有;2026-11-03 补上)。
+  改密成功 = 该账号**此前生成的 API Key 全部失效**(凭据等同口令),改完要重新生成 Key。
 - 临时密码只在创建/重置当次响应返回一次;改密/禁用吊销其全部 API Key。
 - 有审计记录的账号不能硬删(改 `disable`);最少留 1 个启用 admin;不能删/禁用自己。dept_editor 只能管本部门 owner(强制角色/部门)。部门编码 `^[A-Z][A-Z0-9]{1,7}$` 自动大写;新建部门不进商云静态映射。删被引用部门即拒(`details` 带各表计数)。账号/部门写全部进哈希链(project_id=None),**绝不记明文密码**。
 
