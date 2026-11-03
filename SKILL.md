@@ -236,11 +236,41 @@ report --json --dry-run audit review recheck 7 --result approve
     口径的报告,平台没有对应两列,只能拆成两行、用 `矿种` 区分(如「萤石」/「萤石(矿物量)」)。
   - 写完**必须用导出复验**:`report export main att_s2`(或 `resource_submit`)。导出窗口按
     **事件日期**(= 提交报告时间)过滤,窗口选窄了会把落在窗口外的报告整批漏掉。
+- **新开的命令组(2026-11-03,为「网页能做的 CLI 都要能做」补的)**:
+  - `report todo announce|notice-delete|notice-unpin|urge|owners-auto-bind|notifications-read`
+    —— 全员公告 / 删公告 / 取消置顶 / 月报催办 / 负责人账号自动绑定 / 站内信标已读。
+    ⚠️ `notifications-read` **不带 `--ids` 时会显式按 all=true 处理**(网页同款守卫:
+    漏传 ids 静默整箱已读不可逆);`owners-auto-bind` 传空 `--pids` 会被拒(空数组≠全量)。
+  - `report quality confirm|material-upload|material-delete` —— 质量检查:确认完成 /
+    传材料 / 删材料(总工办在编·总工·admin 才有权)。
+  - `report docs list|upload|delete` —— 管理文档柜(admin;`upload` 可多份,
+    multipart 字段名 `files`,与网页一致)。
+  - `report review-files list|upload|download|delete` —— 项目「评审意见书」
+    (与内审域的 `/audit/reviews` 无关)。上传按 sha256 查重,同名文件重传会被拒。
+  - `report geo owner list|bind|unbind <pid>` —— 绑定/解绑项目负责人账号
+    (`POST/DELETE /geo/projects/<pid>/owners`);`report geo urge-scale --pids 1,2`
+    批量催办项目规模认定;`report geo budget-lookup` 查 2021 预算标准价
+    (分步选参,返回 `kind`/`next_dim`/`unique`);`report geo budget-regions` 查地区调整系数档位。
+  - `report stats` 全院概览(admin);`report monthly <pid> --meta` 看某年逐月的填报元信息
+    (谁在何时填了哪几类);`report login --username U --password P` 用账号口令换 7 天 token
+    (此前 CLI 只能粘 `rak_` Key,新用户拿不到 Key 就完全用不了 CLI)。
+  - `GET /geo/projects/<pid>` 现在**返回**「提交报告名称/提交报告时间」——写完回读确认靠它。
 
 ### 内审 BPM(`report audit ...`)
 - `schema`、`inbox`(按角色聚合待办)、`reviews`、`fees`、`fee-mark`、`projects`、`experts`、`draw`、`review`。
 - 项目 verbs:`create/edit/submit/unsubmit/withdraw/complete/restart/delete/purge/upload`。
 - 摇号:`draw candidates`、`draw auto -p <aid> [--leader <eid>] [--force-understaffed]`、`draw assign`(手动指派)。人数由项目规模决定。
+- ⚠️ **`draw assign` / `draw auto` 的 `--manual`(2026-11-03 起)**:网页在 admin 身份下**默认就是
+  手动指派口径**,CLI 此前恒走严格池 → 同部门/停用/外单位/总工库/类别不符的专家被**静默 skipped**
+  (不是报错),agent 会误判成指派成功。加 `--manual` 才放开那几道闸(仅 admin 有效)。
+- 项目动词补三个:`issue-doc-no`(立刻配发初审意见书编号并办结,不等专家对照表齐备)、
+  `unassign`(撤回派审、退回待摇号,在途 review 置 CANCELLED、已发编号保留)、
+  `file-delete <aid> <fid>`(删项目级文件,磁盘一并删)。另有 `projects download <aid> <fid>` 取原件。
+- `experts edit` 可改的字段比网页多几个了(`--dept-locked/--no-dept-locked`、
+  `--chief-pool/--no-chief-pool`、`--monthly-cap`、`--regular-pool`、`--since`、`--user-id/--unbind-user`)
+  —— 这几个直接决定该专家**能否被摇号**,网页能调、CLI 现在也能调了。
+- `projects upload` 的 `--review-id`:admin 代传「意见书/对照表」时指定归属到哪位专家的 review
+  (绑定错了会导致发号条件判断出错)。
 - 评审动作:`review accept|decline|opinion|recheck|opinion-doc <rid>`。
 - 专家库:`experts list/show/create/edit/toggle/delete`。
 - 状态机:`DRAFT→SUBMITTED→ASSIGNED→REVIEWING→PENDING_REVISION→RECHECK→APPROVED→OPINION_DOC→COMPLETED`(旁路 WITHDRAWN/EXPERT_STARVED)。
@@ -335,6 +365,10 @@ report --json --dry-run audit review recheck 7 --result approve
 与标准规范库并列的资料板块,收录法规与政策文件全文。首来源是《浙江省矿业权管理文件汇编2024》(九个部类 142 件 + 卷首 3 件)。
 - 读(**登录即可**):`list [--kw --category --level --status --source --available --missing --sort --dir --page --per-page]`、`show <id>`、`download <id> [-o]`。
 - 写(**仅 admin**):`add`、`edit <id>`、`upload <id> <pdf>`、`import <目录>`、`delete/restore/purge`。
+- **`add`/`edit` 现可写「发布时间/施行时间」**(`--publish-date` / `--effective-date`):格式
+  `YYYY-MM-DD`,只精确到月写 `YYYY-MM`,原文写"自发布之日起施行"这类相对表述可留空(系统按原文显示)。
+  ⚠️ 这两个字段**此前只有网页表单能填**——API 字段白名单漏了,带键一律 400(2026-11-03 已修)。
+  `edit` 还可补原书页码 `--page-start/--page-end/--page-count`。
 - **幂等身份是 (出处, 部类, 部类内编号)**,不是标题:同一本汇编重复导入只更新元数据、不重复插行,所以批量导入可以放心重跑。
 - **`report regs import <目录>` 批量导入**:读目录下的 `索引.csv`(列:部类/部类内序号/标题/文号/文号原文/起始页/结束页/页数/文件),逐个 POST;默认连卷首三件一起导(`--no-front-matter` 关掉)。常用开关:`--preview`(只算计划不发请求,140MB 的文件不该为了看一眼就真发)、`--only <部类>`、`--start N`(断点续传)、`--limit N`、`--gap`(每件间隔秒,默认 1.5,接口限流 60/分)。
 - **逐件一个请求**,不是一个请求塞整批:单请求 140MB 走隧道一旦断在 90% 整批重来;逐件失败只影响那一件,天然可续。
@@ -350,6 +384,7 @@ report --json --dry-run audit review recheck 7 --result approve
 - 写(仅 admin):`add --serial --name [...]` 手工登记、`edit <rid>`、`delete <rid> [-y]` 软删、`restore <rid>`。
 - ⚠️ **本库是商耘的镜像,写只对手工登记的行生效**:商耘同步来的行**不让改也不让删**(改了下次同步就覆盖回去,服务端直接拒绝)。手工登记的行带 `is_manual` 标记,每日同步的软删扫描会跳过它们 —— 这是它不被每晚冲掉的前提。
 - `add` 的 `--serial` 就是**商耘编号**(如 `DK-2024-65`),填对了"这条立项有没有建成地质项目"才匹配得上;重号会拒绝(补字段请改用 `edit`)。
+- `edit <rid>` 现在也能补 `--sub-name`(子项名)——此前只有 `add` 能填,建完就改不了。
 
 ### 无 CLI 直调 HTTP(§5.9,curl/外部 agent)
 
