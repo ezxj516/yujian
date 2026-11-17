@@ -166,17 +166,29 @@ report --json --dry-run audit review recheck 7 --result approve
   总工办批量终审 `POST /monthly/confirm-batch {year,month,pids:[…]}`;
   ⑤ **撤回确认** `POST .../monthly/withdraw-confirm {year,month,reason}`(reason 必填;2026-10-14 起
   才开出 JSON 端点,此前只有网页能做),同样按状态分流 —— 各回到各自的确认前。
-- **月报两级确认状态机(2026-09-21 起,所有项目每月都走)**:
-  `SUBMITTED`(待主任确认) → `DEPT_CONFIRMED`(待总工办确认) → `APPROVED`(已确认);
-  任一级 `reject` → `REJECTED`(退回填报人);改后重提回到 `SUBMITTED`,**两级都要重新确认**。
-  不可越级(未过主任就终审 → 409);撤回与驳回**都必填原因**,都写审计链并给填报人发站内信。
+- **月报两级确认状态机(2026-09-21 起,所有项目每月都走;2026-11-17 改驳回去向与「自行修改」)**:
+  `SUBMITTED`(待主任确认) → `DEPT_CONFIRMED`(待总工办确认) → `APPROVED`(已确认)。
+  **驳回按"谁在驳回"分流(服务端自动判,不用传参)**:
+  · 主任工程师(本部门)驳回 → `REJECTED`(**退回项目负责人**);改后重提回到 `SUBMITTED`,两级都要重新确认;
+  · 总工办驳回 → `SUBMITTED`(**退回主任工程师**重新审查,清掉主任那一次确认痕迹);
+    ⚠️ **总工办不能直接驳回至项目负责人** —— 越级驳回(总工办在还没过主任的单子上驳回)一律 409;
+  · 主任在自己已确认过之后驳回 → 409(要走「撤回确认」)。
+  **「自行修改」**:审查人改了内容后**一步到位**(保存 + 完成本级审查),走
+  `POST .../monthly {…, review_confirm: true}`(网页上叫「修改并通过」/「修改并终审」,
+  CLI 是 `report submit --review-confirm`):主任在「待主任确认」时 → 直接转「待总工办确认」;
+  总工办在「待总工办确认」时 → 直接「已确认」。这个动作**只在本人那一档成立**,别的一律 409。
+  不可越级(未过主任就终审 → 409);撤回与驳回**都必填原因**,都写审计链并发站内信
+  (驳回到主任时站内信标题是「总工办驳回,待主任工程师复核」)。
 - **CLI(0.26.0+)**:`report filing confirm <pid> --year Y --month M`、
-  `report filing reject <pid> --year --month --reason "…"`、
+  `report filing reject <pid> --year --month --reason "…"`(去向按角色自动分流,见上)、
   `report filing withdraw <pid> --year --month --reason "…"`、
   `report filing batch-confirm --year --month --pids 1,2,3`。写操作支持全局 `--dry-run`。
+  「自行修改并通过」:`report submit <pid> --year --month -f data.json --review-confirm`。
 - ⚠️ **已终审(`APPROVED`)的月报不能一步驳回** —— `reject` 只认 `SUBMITTED` / `DEPT_CONFIRMED` 两档,
   对 `APPROVED` 直接 409。要把已终审的退回去必须**两步**:先 `withdraw`(回到待总工办确认),再 `reject`。
   谁能撤由服务层判:主任只撤得动本部门的 `DEPT_CONFIRMED`,`APPROVED` 只有总工办撤得动。
+  ⚠️ **总工办在 `DEPT_CONFIRMED` 档驳回 → 退回主任工程师(`SUBMITTED`),不是退回填报人**;
+  退回填报人(`REJECTED`)只有主任工程师那一级做得到。
 - **哪些项目该报月报**(服务端 `project_eligible` 口径,原文没写、实测最易错):`终止` 不报;
   `已完成` 只在**完成时间落在报告期内**时才算应报(完成时间缺失仍算应报);其余状态都算。
   另外**开始时间**(实际开始→约定开始→合同签订→入库,依次兜底)晚于当月月末的,当月不报;**开始当月要报**。
