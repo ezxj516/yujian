@@ -179,11 +179,11 @@ report --json --dry-run audit review recheck 7 --result approve
   总工办在「待总工办确认」时 → 直接「已确认」。这个动作**只在本人那一档成立**,别的一律 409。
   不可越级(未过主任就终审 → 409);撤回与驳回**都必填原因**,都写审计链并发站内信
   (驳回到主任时站内信标题是「总工办驳回,待主任工程师复核」)。
-- **CLI(0.26.0+)**:`report filing confirm <pid> --year Y --month M`、
+- **CLI(0.26.0+)**:(`filing` 组;0.29.0 起有 `--review-confirm`)`report filing confirm <pid> --year Y --month M`、
   `report filing reject <pid> --year --month --reason "…"`(去向按角色自动分流,见上)、
   `report filing withdraw <pid> --year --month --reason "…"`、
   `report filing batch-confirm --year --month --pids 1,2,3`。写操作支持全局 `--dry-run`。
-  「自行修改并通过」:`report submit <pid> --year --month -f data.json --review-confirm`。
+  「自行修改并通过」(CLI **0.29.0+**):`report submit <pid> --year --month -f data.json --review-confirm`。
 - ⚠️ **已终审(`APPROVED`)的月报不能一步驳回** —— `reject` 只认 `SUBMITTED` / `DEPT_CONFIRMED` 两档,
   对 `APPROVED` 直接 409。要把已终审的退回去必须**两步**:先 `withdraw`(回到待总工办确认),再 `reject`。
   谁能撤由服务层判:主任只撤得动本部门的 `DEPT_CONFIRMED`,`APPROVED` 只有总工办撤得动。
