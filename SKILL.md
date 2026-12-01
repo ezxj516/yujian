@@ -325,6 +325,7 @@ report --json --dry-run audit review recheck 7 --result approve
 - 成果写同样受**月锁**约束,全部进哈希链审计。
 - **人名字段**(论文的第一/通讯/全部/本院作者,专利的发明人,人才的获奖人员):只允许中文汉字、顿号(、)与间隔号(·),多人用 `、` 分隔——空格/字母/数字一律 400,不自动修正。正则等约束见 `outcomes schema` 的 `constraints`。
 - **批量导入四步**(服务端不做重复检测,POST 不幂等):① `list <kind> --per-page 0` 拉全量,按业务唯一键(专利=申请号,同名不同号是合法多记录)对账,已有用 `edit` 勿重复 `create`;② 每条写间隔 ≥2s(429 按 `retry_after` 退避,CLI 已内置);③ 先 `--dry-run` 跑一条核对字段口径;④ 真跑后抽查回执,重复用软删清理。
+- **论文原文(仅 paper,PDF/DOCX)**:`fulltext <oid> <本地文件>` 上传、`--replace` 替换旧原文(先落新再删旧)、`fulltext-list <oid>` 列、`fulltext-delete <oid> <fid>` 删。口径:**仅总工办/admin**、论文须已 `active`、单份 ≤100MB,格式不符/超限 422;磁盘文件随删随清。批量补录逐份 POST、间隔 ≥2s,每 20 份回读一次 `fulltext-list` 校验。
 
 ### 报表导出(`report export ...`,只读二进制下载)
 - `list`、`main <key> -sy -sm -ey -em [--dept N] [-o 路径]`、`audit <what>`、`reviews [多维筛选]`、`fees [--year --paid --scope]`。
@@ -448,7 +449,7 @@ CLI 不可用时直接打 HTTP API,约定与 CLI 同源:
 | 立项登记库 | `GET /registers`、`GET /registers/check?serials=A,B,C`、`POST /registers`(admin)、`PUT/DELETE /registers/<id>`(admin,仅手工登记的行) |
 | 摇号 | `GET /audit/draw/candidates?project_id=` → `POST /audit/draw/pick` → `POST /audit/draw/assign` |
 | 评审 | `POST /audit/reviews/<rid>/accept|decline|opinion|recheck|opinion-doc` |
-| 成果 | `GET/POST /research/outcomes/<kind>`、`PUT/DELETE .../<kind>/<oid>` |
+| 成果 | `GET/POST /research/outcomes/<kind>`、`PUT/DELETE .../<kind>/<oid>`;论文原文:`POST /research/outcomes/paper/<oid>/fulltext`(multipart,字段 `file`,可选 `replace=1`)、`GET .../fulltext`(列表)、`DELETE .../fulltext/<fid>` |
 | 情报评论 | `GET/POST /intel/reports/<id>/comments`、`DELETE /intel/comments/<cid>` |
 | 标准规范库 | `GET /standards`、`GET /standards/<id>`、`POST /standards`(admin,幂等新增)、`POST /standards/<id>/upload`(admin,multipart 挂 PDF) |
 | 法规文件库 | `GET /regulations`、`GET /regulations/<id>`、`POST /regulations`(admin,幂等新增)、`PUT /regulations/<id>`(admin,部分更新)、`POST /regulations/import`(admin,multipart 单件导入) |
