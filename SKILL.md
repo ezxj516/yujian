@@ -1,7 +1,7 @@
 ---
-name: report-cli
+name: yujian
 description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
-version: 4.9.0
+version: 4.10.0
 ---
 
 <!-- 唯一真源 = 本仓库(github.com/ezxj516/yujian,私有)。本文件同一份正文走两条路下发:
@@ -69,9 +69,9 @@ report skill check     # 只比对,不改本机
 ⚠️ 重新下载只修**这一次会话**里你手上的这份。harness 里存着的那份技能文件仍然旧,
 下次开新会话还会带上这个字段 —— 要根治,得让人把 harness 里那份换掉。
 
-- 本机副本路径**随运行时不同,别照抄一个**:`report` CLI 的默认值是 `~/.claude/skills/report-cli/SKILL.md`,
+- 本机副本路径**随运行时不同,别照抄一个**:`report` CLI 的默认值是 `~/.claude/skills/yujian/SKILL.md`,
   那只是 **Claude Code 的约定**;别的运行时各有各的位置(实测见过 workbuddy 把技能装在项目级
-  `.workbuddy/skills/report-cli/SKILL.md`)。用 `--path` 或环境变量 `REPORT_SKILL_PATH` 指到
+  `.workbuddy/skills/yujian/SKILL.md`)。用 `--path` 或环境变量 `REPORT_SKILL_PATH` 指到
   **本运行时的实际位置**,别默认它就在 `~/.claude/` 下。
 - ⚠️ **别往本机副本里加自己的元数据**(如 `installed_from`/`installed_at`):本机副本是**产物**,
   任何本地改动都会让比对**永远报「需要更新」**,而 `update` 一跑又把改动抹掉,来回打架。
