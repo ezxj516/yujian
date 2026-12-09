@@ -1,7 +1,7 @@
 ---
 name: yujian
-description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
-version: 4.10.0
+description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、科技成果简报、简报、月报简报、briefs、发总局、报总局、单位研发投入、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
+version: 4.11.0
 ---
 
 <!-- 唯一真源 = 本仓库(github.com/ezxj516/yujian,私有)。本文件同一份正文走两条路下发:
@@ -326,6 +326,27 @@ report --json --dry-run audit review recheck 7 --result approve
 - **人名字段**(论文的第一/通讯/全部/本院作者,专利的发明人,人才的获奖人员):只允许中文汉字、顿号(、)与间隔号(·),多人用 `、` 分隔——空格/字母/数字一律 400,不自动修正。正则等约束见 `outcomes schema` 的 `constraints`。
 - **批量导入四步**(服务端不做重复检测,POST 不幂等):① `list <kind> --per-page 0` 拉全量,按业务唯一键(专利=申请号,同名不同号是合法多记录)对账,已有用 `edit` 勿重复 `create`;② 每条写间隔 ≥2s(429 按 `retry_after` 退避,CLI 已内置);③ 先 `--dry-run` 跑一条核对字段口径;④ 真跑后抽查回执,重复用软删清理。
 - **论文原文(仅 paper,PDF/DOCX)**:`fulltext <oid> <本地文件>` 上传、`--replace` 替换旧原文(先落新再删旧)、`fulltext-list <oid>` 列、`fulltext-delete <oid> <fid>` 删。口径:**仅总工办/admin**、论文须已 `active`、单份 ≤100MB,格式不符/超限 422;磁盘文件随删随清。批量补录逐份 POST、间隔 ≥2s,每 20 份回读一次 `fulltext-list` 校验。
+
+### 科技成果简报(`report briefs ...`,2026-12-09 上线)
+- 它干什么:每月给总局报《重点工作及取得成果简报》Word +《科技成果情况报表》Excel。平台上**一期一条记录**,流程固定五步:① 核对数字 → ② 改正文 → ③ 生成 Word/Excel → ④ 发送 → ⑤ 存档。
+- 网页入口「报表台账 → 科技成果简报」`/briefs/`;详情页是一页五步,顶部直接告诉人「现在第几步」。
+- 命令:
+  - `briefs list [--year --status]`、`briefs show <id>`:列表 / 详情(含版本、问题、数据源快照)。
+  - `briefs new --year 2026 --month 11 [--note ...]`:(admin)建期次,同时初始化正文/数据快照。
+  - `briefs refresh <id>`:从平台重新汇总论文/专利/奖励/平台/人才/科研项目/经营收入/**单位年度研发投入**。科技人员没有平台源,要人工录。
+  - `briefs content <id> [--out file.json]` / `briefs content-save <id> --file file.json`:取/存正文与 7 个 sheet 的数据快照。
+  - `briefs generate <id>`:生成新版本(Word+Excel+78 项校验),返回 version_no 与校验结果。
+  - `briefs issue-add <id> --severity high|medium|low [--location ...] --desc ...`、`briefs issue-resolve <id> <iid> [--status fixed|accepted] [--note ...]`:**高优先级未关闭时不能审核通过**。
+  - `briefs approve <id>`、`briefs send <id> [--dry-run] [--to ...] [--subject ...]`、`briefs archive <id>`。
+  - `briefs download <id> --version N --kind docx|xlsx [--out 目录]`。
+- API(`/api/v1/briefs`,登录读;写限总工办/admin):`GET/POST /briefs`、`GET/PUT /briefs/<id>`、`GET/PUT /briefs/<id>/content`、`POST /briefs/<id>/sources/refresh`、`PUT /briefs/<id>/sources/<sid>`、`POST /briefs/<id>/generate`、`POST /briefs/<id>/issues`、`PUT /briefs/<id>/issues/<iid>`、`POST /briefs/<id>/approve|send|archive`、`GET /briefs/<id>/versions/<vid>/download`、`GET/PUT /briefs/settings`。
+- 口径:**单位研发投入 = 全院一条/年**(`/research/unit-costs`,admin 可改);科技人员、单位研发投入按院本级,其余按大院所。页面数字是平台快照,**最终报送以生成出来的 Excel 为准**。
+- 坑:
+  1. 换月份后 `xlsx_data.json` 还是上一期快照 —— 要用 `briefs content-save` 更新数据再 `generate`,否则 Excel 数字不动。
+  2. 没配 `BRIEF_SMTP_*` 时 `send` 只能 `--dry-run`,真发会 422。
+  3. 发送是**外部动作**,先 `--dry-run` 再真发;发出去会留 `.eml`。
+  4. 状态只能顺着走(草稿→取数中→已生成→审查中→已审核→已报送→已归档),归档后只读。
+- 唯一真源:`web/services/briefs/`(periods/sources/generate/mail/archive),CLI 与网页共用。
 
 ### 报表导出(`report export ...`,只读二进制下载)
 - `list`、`main <key> -sy -sm -ey -em [--dept N] [-o 路径]`、`audit <what>`、`reviews [多维筛选]`、`fees [--year --paid --scope]`。
