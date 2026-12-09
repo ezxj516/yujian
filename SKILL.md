@@ -1,7 +1,7 @@
 ---
 name: yujian
 description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、上传/检索书籍、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、书籍、教材、图书、看书、下载书籍、books、科技成果简报、简报、月报简报、briefs、发总局、报总局、单位研发投入、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
-version: 4.12.0
+version: 4.12.1
 ---
 
 <!-- 唯一真源 = 本仓库(github.com/ezxj516/yujian,私有)。本文件同一份正文走两条路下发:
@@ -99,7 +99,7 @@ diff -q /tmp/skill.latest.md "<你手上这份 SKILL.md 的路径>"
 
 ## 1. 前置
 
-1. `report version` 应 ≥ `report 0.24.0`(skill 自省 `skill check/update` 需此版;立项登记库 `registers` 需 0.23.0;项目合同扫描件 `geo contract` 0.22.0 起;法规文件库 `regs` 0.21.0 起;标准库 `standards add` 0.20.0 起,calendar 0.19.0 起)。未装或过低则仓库根目录 `pip install -e cli/`(Python 3.10+,不做 exe)。
+1. `report version` 应 ≥ `report 0.24.0`(skill 自省 `skill check/update` 需此版;立项登记库 `registers` 需 0.23.0;项目合同扫描件 `geo contract` 0.22.0 起;法规文件库 `regs` 0.21.0 起;书籍 `books` 0.30.0 起;标准库 `standards add` 0.20.0 起,calendar 0.19.0 起)。未装或过低则仓库根目录 `pip install -e cli/`(Python 3.10+,不做 exe)。
 2. `report whoami` 能返回用户与角色即已登录。否则在网页**「个人设置 → API Key」**生成 `rak_` 开头的个人 Key,再 `report login`(交互式,Key 不回显)。
    - CLI 只收 API Key,不要索要或代填账号密码。配置存 `~/.report/config.json`(权限 600)。
    - `full` key 等同你本人全部角色;`read` key 只能读(写请求 403)。
