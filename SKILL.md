@@ -1,7 +1,7 @@
 ---
 name: yujian
-description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、科技成果简报、简报、月报简报、briefs、发总局、报总局、单位研发投入、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
-version: 4.11.0
+description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、上传/检索书籍、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、书籍、教材、图书、看书、下载书籍、books、科技成果简报、简报、月报简报、briefs、发总局、报总局、单位研发投入、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
+version: 4.12.0
 ---
 
 <!-- 唯一真源 = 本仓库(github.com/ezxj516/yujian,私有)。本文件同一份正文走两条路下发:
@@ -347,6 +347,19 @@ report --json --dry-run audit review recheck 7 --result approve
   3. 发送是**外部动作**,先 `--dry-run` 再真发;发出去会留 `.eml`。
   4. 状态只能顺着走(草稿→取数中→已生成→审查中→已审核→已报送→已归档),归档后只读。
 - 唯一真源:`web/services/briefs/`(periods/sources/generate/mail/archive),CLI 与网页共用。
+
+### 书籍(`report books ...`,2026-12-09 上线)
+- 它干什么:平台内部图书(教材/专著/工具书),**登录即可在线阅读、下载**;PDF 在网页里内嵌阅读(不下载也能看),EPUB/DOCX/CHM 提示下载后用本地阅读器打开。
+- 网页入口「资料与工具 → 书籍」`/books/`;列表支持搜书名/作者/出版社、按分类筛、点列名排序、分页。
+- 命令:
+  - `books list [--q 关键词 --category 分类]`:列表(登录即可)。
+  - `books show <id>`:详情(元数据 + 文件信息 + 下载次数)。
+  - `books upload <文件...> [--title --author --publisher --edition --year --category --summary]`:**仅 admin**;支持 pdf/epub/docx/doc/chm/zip,单文件 ≤1GB;一次可传多本,多本时书名取文件名。
+  - `books download <id> [--out 目录]`:下载原文件(计下载次数)。
+  - `books delete <id>`:**仅 admin**,下架(软删,文件保留)。
+- API(`/api/v1/books`):`GET /books`(q/category/sort/dir/page/per_page)、`GET /books/<id>`、`POST /books`(admin,multipart 字段 `file` + 元数据)、`GET /books/<id>/download`(计次)、`DELETE /books/<id>`(admin 下架)。
+- 口径:登录用户读/下载;上传/编辑/下架仅 admin。文件实体在 uploads 卷 `books/<uuid>/`,DB 只存元数据。
+- 唯一真源:`web/services/books.py`,CLI 与网页共用。
 
 ### 报表导出(`report export ...`,只读二进制下载)
 - `list`、`main <key> -sy -sm -ey -em [--dept N] [-o 路径]`、`audit <what>`、`reviews [多维筛选]`、`fees [--year --paid --scope]`。
