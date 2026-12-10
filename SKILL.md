@@ -1,7 +1,7 @@
 ---
 name: yujian
 description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、上传/检索书籍、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、书籍、教材、图书、看书、下载书籍、books、科技成果简报、简报、月报简报、briefs、发总局、报总局、单位研发投入、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
-version: 4.12.1
+version: 4.13.0
 ---
 
 <!-- 唯一真源 = 本仓库(github.com/ezxj516/yujian,私有)。本文件同一份正文走两条路下发:
@@ -99,7 +99,7 @@ diff -q /tmp/skill.latest.md "<你手上这份 SKILL.md 的路径>"
 
 ## 1. 前置
 
-1. `report version` 应 ≥ `report 0.24.0`(skill 自省 `skill check/update` 需此版;立项登记库 `registers` 需 0.23.0;项目合同扫描件 `geo contract` 0.22.0 起;法规文件库 `regs` 0.21.0 起;书籍 `books` 0.30.0 起;标准库 `standards add` 0.20.0 起,calendar 0.19.0 起)。未装或过低则仓库根目录 `pip install -e cli/`(Python 3.10+,不做 exe)。
+1. `report version` 应 ≥ `report 0.24.0`(skill 自省 `skill check/update` 需此版;立项登记库 `registers` 需 0.23.0;项目合同扫描件 `geo contract` 0.22.0 起;法规文件库 `regs` 0.21.0 起;书籍 `books` 0.30.0 起,论文原文下载 `fulltext-download` 0.31.0 起;标准库 `standards add` 0.20.0 起,calendar 0.19.0 起)。未装或过低则仓库根目录 `pip install -e cli/`(Python 3.10+,不做 exe)。
 2. `report whoami` 能返回用户与角色即已登录。否则在网页**「个人设置 → API Key」**生成 `rak_` 开头的个人 Key,再 `report login`(交互式,Key 不回显)。
    - CLI 只收 API Key,不要索要或代填账号密码。配置存 `~/.report/config.json`(权限 600)。
    - `full` key 等同你本人全部角色;`read` key 只能读(写请求 403)。
@@ -324,8 +324,14 @@ report --json --dry-run audit review recheck 7 --result approve
 - **talent**(人才奖励):全院域,仅 admin,不关联项目。
 - 成果写同样受**月锁**约束,全部进哈希链审计。
 - **人名字段**(论文的第一/通讯/全部/本院作者,专利的发明人,人才的获奖人员):只允许中文汉字、顿号(、)与间隔号(·),多人用 `、` 分隔——空格/字母/数字一律 400,不自动修正。正则等约束见 `outcomes schema` 的 `constraints`。
+- **专利法律状态 9 档**:受理/公开/实审中/授权/驳回/撤回/终止/**复审中**/**无效宣告**(2026-12-09 补后两档)。
+- **专利三状态联动(2026-12-10)**:以「法律状态」为主键**自动推导**,API 与网页同口径,不一致不报错而是纠正回显:
+  · 驳回/撤回/终止/复审中/无效宣告 → 持有状态=历史、是否有效=否
+  · 受理/公开/实审中 → 持有状态=当前持有
+  · 授权 → 是否有效=是→当前持有,否→历史
+  历史数据的状态差异**不自动改**(单源不可盲信),只做提示。
 - **批量导入四步**(服务端不做重复检测,POST 不幂等):① `list <kind> --per-page 0` 拉全量,按业务唯一键(专利=申请号,同名不同号是合法多记录)对账,已有用 `edit` 勿重复 `create`;② 每条写间隔 ≥2s(429 按 `retry_after` 退避,CLI 已内置);③ 先 `--dry-run` 跑一条核对字段口径;④ 真跑后抽查回执,重复用软删清理。
-- **论文原文(仅 paper,PDF/DOCX)**:`fulltext <oid> <本地文件>` 上传、`--replace` 替换旧原文(先落新再删旧)、`fulltext-list <oid>` 列、`fulltext-delete <oid> <fid>` 删。口径:**仅总工办/admin**、论文须已 `active`、单份 ≤100MB,格式不符/超限 422;磁盘文件随删随清。批量补录逐份 POST、间隔 ≥2s,每 20 份回读一次 `fulltext-list` 校验。
+- **论文原文(仅 paper,PDF/DOCX)**:`fulltext <oid> <本地文件>` 上传、`--replace` 替换旧原文(先落新再删旧)、`fulltext-list <oid>` 列、`fulltext-download <oid> <fid> -o 目录` 下载(保留原文件名,2026-12-10 新增)、`fulltext-delete <oid> <fid>` 删。口径:**仅总工办/admin**、论文须已 `active`、单份 ≤100MB,格式不符/超限 422;磁盘文件随删随清。批量补录逐份 POST、间隔 ≥2s,每 20 份回读一次 `fulltext-list` 校验。
 
 ### 科技成果简报(`report briefs ...`,2026-12-09 上线)
 - 它干什么:每月给总局报《重点工作及取得成果简报》Word +《科技成果情况报表》Excel。平台上**一期一条记录**,流程固定五步:① 核对数字 → ② 改正文 → ③ 生成 Word/Excel → ④ 发送 → ⑤ 存档。
@@ -349,16 +355,19 @@ report --json --dry-run audit review recheck 7 --result approve
 - 唯一真源:`web/services/briefs/`(periods/sources/generate/mail/archive),CLI 与网页共用。
 
 ### 书籍(`report books ...`,2026-12-09 上线)
-- 它干什么:平台内部图书(教材/专著/工具书),**登录即可在线阅读、下载**;PDF 在网页里内嵌阅读(不下载也能看),EPUB/DOCX/CHM 提示下载后用本地阅读器打开。
-- 网页入口「资料与工具 → 书籍」`/books/`;列表支持搜书名/作者/出版社、按分类筛、点列名排序、分页。
+- 它干什么:平台内部图书(教材/专著/工具书),**登录即可在线阅读、下载**。
+- 网页入口「资料与工具 → 书籍」`/books/`:
+  · 卡片/台账双视图(默认卡片,显示书封;台账可点列名排序),搜书名/作者/出版社、按分类筛、分页;
+  · 点书先到**详情页**(封面/作者/版次/简介/下载次数),再点「在线阅读」进阅读器;
+  · **PDF 与 EPUB 都能网页直接读**(EPUB 用本地内置 epub.js,支持翻页/键盘←→/已读百分比);DOCX/CHM 提示下载后阅读。
 - 命令:
   - `books list [--q 关键词 --category 分类]`:列表(登录即可)。
   - `books show <id>`:详情(元数据 + 文件信息 + 下载次数)。
   - `books upload <文件...> [--title --author --publisher --edition --year --category --summary]`:**仅 admin**;支持 pdf/epub/docx/doc/chm/zip,单文件 ≤1GB;一次可传多本,多本时书名取文件名。
   - `books download <id> [--out 目录]`:下载原文件(计下载次数)。
   - `books delete <id>`:**仅 admin**,下架(软删,文件保留)。
-- API(`/api/v1/books`):`GET /books`(q/category/sort/dir/page/per_page)、`GET /books/<id>`、`POST /books`(admin,multipart 字段 `file` + 元数据)、`GET /books/<id>/download`(计次)、`DELETE /books/<id>`(admin 下架)。
-- 口径:登录用户读/下载;上传/编辑/下架仅 admin。文件实体在 uploads 卷 `books/<uuid>/`,DB 只存元数据。
+- API(`/api/v1/books`):`GET /books`(q/category/sort/dir/page/per_page)、`GET /books/<id>`、`POST /books`(admin,multipart 字段 `file` + 元数据 + 可选封面 `cover`)、`GET /books/<id>/download`(计次)、`DELETE /books/<id>`(admin 下架)。
+- 口径:登录用户读/下载;上传/编辑/下架仅 admin。文件实体在 uploads 卷 `books/<uuid>/`,DB 只存元数据;封面 `cover_name`(可上传 jpg/png/webp,无封面用书名占位卡)。
 - 唯一真源:`web/services/books.py`,CLI 与网页共用。
 
 ### 报表导出(`report export ...`,只读二进制下载)
@@ -483,7 +492,7 @@ CLI 不可用时直接打 HTTP API,约定与 CLI 同源:
 | 立项登记库 | `GET /registers`、`GET /registers/check?serials=A,B,C`、`POST /registers`(admin)、`PUT/DELETE /registers/<id>`(admin,仅手工登记的行) |
 | 摇号 | `GET /audit/draw/candidates?project_id=` → `POST /audit/draw/pick` → `POST /audit/draw/assign` |
 | 评审 | `POST /audit/reviews/<rid>/accept|decline|opinion|recheck|opinion-doc` |
-| 成果 | `GET/POST /research/outcomes/<kind>`、`PUT/DELETE .../<kind>/<oid>`;论文原文:`POST /research/outcomes/paper/<oid>/fulltext`(multipart,字段 `file`,可选 `replace=1`)、`GET .../fulltext`(列表)、`DELETE .../fulltext/<fid>` |
+| 成果 | `GET/POST /research/outcomes/<kind>`、`PUT/DELETE .../<kind>/<oid>`;论文原文:`POST /research/outcomes/paper/<oid>/fulltext`(multipart,字段 `file`,可选 `replace=1`)、`GET .../fulltext`(列表)、`GET .../fulltext/<fid>/download`(下载,保留原名)、`DELETE .../fulltext/<fid>` |
 | 情报评论 | `GET/POST /intel/reports/<id>/comments`、`DELETE /intel/comments/<cid>` |
 | 标准规范库 | `GET /standards`、`GET /standards/<id>`、`POST /standards`(admin,幂等新增)、`POST /standards/<id>/upload`(admin,multipart 挂 PDF) |
 | 法规文件库 | `GET /regulations`、`GET /regulations/<id>`、`POST /regulations`(admin,幂等新增)、`PUT /regulations/<id>`(admin,部分更新)、`POST /regulations/import`(admin,multipart 单件导入) |
