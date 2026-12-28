@@ -1,7 +1,7 @@
 ---
 name: yujian
 description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、上传/检索书籍、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、书籍、教材、图书、看书、下载书籍、books、科技成果简报、简报、月报简报、briefs、发总局、报总局、单位研发投入、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
-version: 4.13.0
+version: 4.14.0
 ---
 
 <!-- 唯一真源 = 本仓库(github.com/ezxj516/yujian,私有)。本文件同一份正文走两条路下发:
@@ -197,6 +197,10 @@ report --json --dry-run audit review recheck 7 --result approve
 - **报告期日历(2026-09-11 起)**:月报写有「填报窗口」三段强制(见 5 节「报告期日历」);
   提交月报前可先 `report calendar current` 查今天归哪期、处于什么窗口。
 - 项目 CRUD:`geo list/show/create/edit/delete`、`geo trash`、`geo restore <pid>`、`geo purge <pid>`、`geo clear-month <pid> -y -m`。
+- **可写字段回读（2026-12-28 起，CLI 0.32.1+）**:`GET /geo/projects/<pid>` 详情此前**漏返**多个可写字段（`备注`、`项目规模`、`项目负责人电话`、`技术负责人电话`、`合同约定开始时间/完成时间`、`实际开始时间`、`资源基地`、`设计工作量变动原因`、`是否已归档`、`是否需要汇交`、`汇交时间`），导致写完 `report geo edit <pid> --field 备注=…` 后用 `geo show` 或 API 回读看不到，容易误判没写进去又重写一遍。现已补齐：
+  - `report geo show <pid>` 直接展示 `备注` 等全部字段；`--json` 下详情 JSON 含这些键。
+  - `report geo fields <pid>` 自检：列出"可写但 GET 详情没返回"的键（正常应输出 ✓ 全部可读回）。
+  - `PUT /geo/projects/<pid>` 的返回体本来就含 `备注`；写后回读可用 `GET /geo/projects/<pid>` 的 `备注` 字段核对，不再需要看 PUT 响应。
 - **合同扫描件(v0.22.0+)**:`geo contract list <pid>`、`geo contract upload <pid> <pdf>...`(可多个)、`geo contract download <pid> <fid> [-o]`、`geo contract delete <pid> <fid> [-y]`。网页在项目详情页「合同扫描件」卡片,同样可上传/下载/在线查看。
   - **批量归位**:`geo contract import <目录> [--preview --start N --limit]` —— 文件名里的前缀就是项目的**商耘编号**(`1198.DK-2025-13浙江省…服务.pdf` → 项目 `DK-2025-13`),自动匹配,不用人工对表。匹配不到的单独列出并跳过(`--strict` 改成中止)。
   - 权限与项目编辑权**同源**:admin 全编 / dept_editor 本部门 / owner 本人项目可传可删;读同项目可见性。dept_head(只读督办)与巡察只读**不可传**。
@@ -279,7 +283,7 @@ report --json --dry-run audit review recheck 7 --result approve
   - `report stats` 全院概览(admin);`report monthly <pid> --meta` 看某年逐月的填报元信息
     (谁在何时填了哪几类);`report login --username U --password P` 用账号口令换 7 天 token
     (此前 CLI 只能粘 `rak_` Key,新用户拿不到 Key 就完全用不了 CLI)。
-  - `GET /geo/projects/<pid>` 现在**返回**「提交报告名称/提交报告时间」——写完回读确认靠它。
+  - `GET /geo/projects/<pid>` 现在**返回**「提交报告名称/提交报告时间」以及 2026-12-28 补齐的 `备注/项目规模/负责人电话/合同约定起止/实际开始时间/资源基地/设计工作量变动原因/是否已归档/是否需要汇交/汇交时间` ——写完回读确认靠它；`report geo fields <pid>` 可一键核对。
 
 ### 内审 BPM(`report audit ...`)
 - `schema`、`inbox`(按角色聚合待办)、`reviews`、`fees`、`fee-mark`、`projects`、`experts`、`draw`、`review`。
