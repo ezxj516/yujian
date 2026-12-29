@@ -15,13 +15,15 @@
       ▼
 ezxj516/report-system: web/audit_assets/audit-report-skill.md  ← 自动同步的镜像
       │
-      ├─→ GET https://ezxj516.vicp.fun/api/v1/skill/download   → 外部 agent 下载
+      ├─→ GET <管理员提供的 HTTPS 服务地址>/api/v1/skill/download → 外部 agent 下载
       └─→ bash scripts/install_skill.sh                        → 装到本机技能目录
                     │
                     └─→ report skill update                     → CLI 一键跟上
 ```
 
 链路上**只有这一处是人写的**,下游全是产物。改这里,别改下游。
+
+公开文档不公布实际服务地址。首次接入请使用管理员提供的 HTTPS 服务地址；已配置 CLI 的用户沿用现有 `base_url`。
 
 > 2026-10-12 之前真源在 `report-system` 仓库里;外移到本仓库是为了让玉简的迭代节奏和报表系统主体解耦。
 
