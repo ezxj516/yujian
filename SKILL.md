@@ -1,7 +1,7 @@
 ---
 name: yujian
 description: 玉简(report CLI)——总工办报表系统的命令行客户端。当用户说"玉简"或要查地质项目/提交月报/查填报率欠账、跑内审流程(建项/摇号派审/专家意见复核发号/评审费/待办)、管月锁、登记审核科研成果(论文/专利/奖励/平台/人才)、把情报日报/月报推送到平台、导出报表、检索或新增标准规范、检索或批量导入法规文件、管理账号部门、记录/查询培训台账与讲师费、上传/查找项目合同扫描件、上传/检索书籍、或要确认玉简自身是不是最新(检查/更新 skill 版本)时使用。无 CLI 环境时也可按第 5.9 节用 curl 直调 HTTP API。触发词:玉简、报表、月报、填报、内审、摇号派审、意见书、评审费、月锁、科研成果、论文、专利、情报日报、情报月报、日报上平台、推送日报、日报评论、评论、intel、报告期、填报窗口、周期、calendar、标准、规范、标准库、标准规范库、国家标准、行业标准、地调局标准、标准号、DZ_T、GB_T、法规、法规库、法规文件库、政策文件、矿业权文件、汇编、文号、上传、附件、导出、账号、部门、培训、培训台账、讲师费、讲课费、培训记录、合同、合同扫描件、合同件、商耘编号、书籍、教材、图书、看书、下载书籍、books、全院人员、人员信息、人员档案、员工档案、staff、科技成果简报、简报、月报简报、briefs、发总局、报总局、单位研发投入、玉简更新、更新玉简、玉简版本、检查更新、检查 skill、skill 更新、更新 skill、skill 版本、版本检查、自更新、每日检查、skill check、skill update、report CLI、curl、HTTP API、直调、限流、429。
-version: 4.15.1
+version: 4.15.2
 ---
 
 <!-- 唯一真源 = 本仓库(github.com/ezxj516/yujian)。本文件同一份正文走两条路下发:
@@ -25,13 +25,13 @@ version: 4.15.1
 
 你通过 `report` 命令操作总工办报表系统。**权限、状态机、月锁、审计的唯一真源在后端服务层,CLI 只是入口——无法绕过。** 不确定的规则问服务端(`--help`/`schema`/`--dry-run`),不要在客户端复刻或猜测。
 
-> **开工第一件事:`report skill update`**(一条命令,见 §0)。本文件是**产物**,以线上那份为准——不先同步,你可能正拿着已经变了的旧命令干活。
+> **已完成接入配置的用户,开工第一件事:`report skill update`**(一条命令,见 §0)。首次接入先按 §1 配置管理员提供的 HTTPS 服务地址,无 CLI 则按 §5.9 配置地址。本文件是**产物**,以线上那份为准——不先同步,你可能正拿着已经变了的旧命令干活。
 
 ## 0. 接入第一件事:先把自己更新到最新(硬闸门,不要判断)
 
 **平台下发的那份(= `GET /api/v1/skill/download`)是你要跟的版本**,随业务迭代不断更新——新命令、新端点、新红线最终都体现在它上面(它的上游是外部仓库 `ezxj516/yujian`,那里才是唯一真源)。你手上/本机的副本只是它的**产物,会落后**。
 
-所以,**凡经玉简接入本系统,开工第一件事就是无条件执行下面这一条**,不要先去判断「我今天是不是已经看过了」「我这份是不是新的」——**判断本身就会让你跳过**:
+所以,**凡已完成 CLI 接入配置的用户,开工第一件事就是无条件执行下面这一条**,不要先去判断「我今天是不是已经看过了」「我这份是不是新的」——**判断本身就会让你跳过**:
 
 ```bash
 report skill update    # 一条搞定:拉线上版比对,有更新就刷新本机副本(先备份成 SKILL.md.bak_<时间戳>)
@@ -90,9 +90,11 @@ report skill check     # 只比对,不改本机
 
 ```bash
 # 你没有 CLI,也就没有 ~/.report/config.json —— 那文件是跑过 `report login` 才存在的。
-# 用管理员给你的 rak_ Key 直接打,别去猜配置文件路径:
+# 先将 REPORT_BASE_URL 设置为管理员提供的 HTTPS 服务地址(不含 /api/v1),并设置 RAK_KEY。
+# 不要猜配置文件路径,不要将真实 Key 发往示例域名。
+: "${REPORT_BASE_URL:?请先设置管理员提供的 HTTPS 服务地址}"
 curl -fsS -H "Authorization: Bearer $RAK_KEY" \
-  https://your-server.example.com/api/v1/skill/download -o /tmp/skill.latest.md
+  "${REPORT_BASE_URL%/}/api/v1/skill/download" -o /tmp/skill.latest.md
 # 若本运行时已装了本技能,再和本机那份比一次(版本号 + 内容一起比:只比版本号会漏掉同版本内的修订)
 diff -q /tmp/skill.latest.md "<你手上这份 SKILL.md 的路径>"
 ```
@@ -103,12 +105,13 @@ diff -q /tmp/skill.latest.md "<你手上这份 SKILL.md 的路径>"
 2. `report whoami` 能返回用户与角色即已登录。否则在网页**「个人设置 → API Key」**生成 `rak_` 开头的个人 Key,再 `report login`(交互式,Key 不回显)。
    - CLI 只收 API Key,不要索要或代填账号密码。配置存 `~/.report/config.json`(权限 600)。
    - `full` key 等同你本人全部角色;`read` key 只能读(写请求 403)。
-3. 生产公网唯一入口 `https://your-server.example.com`(反代边缘终止 HTTPS、HTTP 回源本机 5666 端口)。base-url 直接用 HTTPS 域名,Key 直发加密通道,**无需 SSH 隧道**(旧 12345 明文端口与云服务器已于 2026-08-11 关闭,院内院外统一走同一 HTTPS 地址):
+3. 首次接入请向管理员获取本单位的 **HTTPS 服务地址**(不含 `/api/v1`),作为 `base_url` 配置。下方 `https://your-server.example.com` 仅为示例,必须替换为管理员提供的实际地址,**不得向示例域名发送真实 Key**。公网接入使用 HTTPS 加密通道,无需 SSH 隧道:
    ```bash
+   # 示例：首次配置时替换示例域名与示例 Key
    report login --base-url https://your-server.example.com --api-key rak_xxxx
    ```
-   - **在办公室内网时**改用 `http://10.0.0.10:18088`(**不走公网反代,更快**;同一台机、同一套数据、同一套 Key,只是走的链路短;仅办公室网段可达,且是 **HTTP 明文**,别在这条上发与工作无关的隐私)。不在办公室(或该地址不通,它是 DHCP 分配、可能变)就用上面那个公网域名。
-     - ⚠️ **是 `18088`,不是 `8088`**——2026-09-23 实测服务器只监听 18088,写 8088 会让接管体检命令恒失败(`AGENTS.md` §3 同口径)。
+   - **已配置 CLI 的用户**沿用现有 `base_url`,无需因为本文的示例重新登录或修改配置。
+   - 办公室内网如有专用接入地址,按管理员提供的地址及安全要求使用,不要猜测内网地址或端口；既有内网配置不因本文而变更,优先使用 HTTPS。
 
 ## 2. 先问服务端,别硬编码
 
@@ -484,7 +487,7 @@ report --json --dry-run audit review recheck 7 --result approve
 
 CLI 不可用时直接打 HTTP API,约定与 CLI 同源:
 
-- 基地址 `https://your-server.example.com`,前缀 `/api/v1`,认证头 `Authorization: Bearer <凭证>`。凭证两种:① 网页「设置 → API Key」生成的 `rak_` 长期 Key(只读 Key 打写接口 403)——**agent 一律优先用这个,不要向用户索要账号密码**(同 §1);② `POST /api/v1/login`(`{"username","password"}`)换 7 天 token,仅供用户本人使用。
+- 基地址使用管理员提供的 HTTPS 服务地址(建议存为 `REPORT_BASE_URL`,不含 `/api/v1`),前缀 `/api/v1`,认证头 `Authorization: Bearer <凭证>`。`https://your-server.example.com` 仅为示例,不得直接使用或向其发送真实 Key。凭证两种:① 网页「设置 → API Key」生成的 `rak_` 长期 Key(只读 Key 打写接口 403)——**agent 一律优先用这个,不要向用户索要账号密码**(同 §1);② `POST /api/v1/login`(`{"username","password"}`)换 7 天 token,仅供用户本人使用。
 - **写请求一律先加头 `X-Dry-Run: 1` 演练**,回 `{dry_run, would}` 确认后再真发(与 `report --dry-run` 同一服务端机制)。**例外**:少数端点无服务端演练,加头也会被无视而真写(如 `intel` 推送/删除/评论,推送幂等=同日重推覆盖)——此类以 `openapi.json` 与玉简 §5 intel 节标注为准,演练不保险的端点直接向用户确认再发。
 - **限流 60 次/分/IP/路由**(登录 10/分);超限 429,响应带 `retry_after` 秒数与 `Retry-After` 头——退避后重试,批量写间隔 ≥2s。**写不幂等**:超时重试可能双写,批量前先拉全量对账。
 - 分页 `page` + `per_page`,**`per_page=0` = 全量**;时间字段北京墙钟,日期 `yyyy-mm-dd`。
@@ -521,7 +524,7 @@ CLI 不可用时直接打 HTTP API,约定与 CLI 同源:
 - **月锁不可绕**:历史月锁定后写操作服务层 423 拒绝,CLI 绕不过。**填报窗口同样不可绕**:封闭/审核期写月报 423 `filing_window_closed`(仅 admin 放行)。
 - 🛑 **STOP —— 破坏性操作**(`lock`/`unlock`/`purge`/专家 `delete`):生产执行前先 `--dry-run` 展示 `would`,并且**向管理员单独确认**——这类操作不在"日常已授权"的范围内。
 - **`delete` 软删可恢复;`purge` 永久删**(含磁盘文件),仅 admin。
-- **Key 只发 HTTPS 入口** `https://your-server.example.com`,不发明文公网;不囤他人 key,不回显 token。
+- **Key 只发管理员确认的 HTTPS 入口**,不得发往示例域名或明文公网;不囤他人 key,不回显 token。
 - **绝不在生产用 test_client 或直接改库模拟写**;外单位专家走 `/audit/ext/*` 签名 token 通道,不在 CLI 范围。
 - 时间戳由服务端写北京墙钟,不要在客户端造时间。
 
